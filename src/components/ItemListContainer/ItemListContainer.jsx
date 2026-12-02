@@ -1,32 +1,44 @@
 import { useEffect, useState } from "react";
+import { useParams } from "react-router-dom";
 import { ItemList } from "../ItemList/ItemList";
+import { subscribeToProducts } from "../../services/productsService";
 
 export const ItemListContainer = () => {
-  const [products, setProducts] = useState([]);
-  const [errors, setErrors] = useState(null);
-  const [loading, setLoading] = useState(true);
+  const { category } = useParams();
+  const currentKey = category ?? "__all__";
+  const [state, setState] = useState({
+    products: [],
+    error: null,
+    loadedKey: null,
+  });
 
   useEffect(() => {
-    fetch("/data/products.json")
-      .then((res) => {
-        if (!res.ok) {
-          throw new Error("Error al cargar los productos");
-        }
+    const unsubscribe = subscribeToProducts(
+      (data) => {
+        setState({ products: data, error: null, loadedKey: currentKey });
+      },
+      (err) => {
+        setState({
+          products: [],
+          error: err?.message || "Error al cargar los productos",
+          loadedKey: currentKey,
+        });
+      },
+      category,
+    );
 
-        return res.json();
-      })
-      .then((data) => setProducts(data))
-      .catch((error) => setErrors(error.message))
-      .finally(() => setLoading(false));
-  }, []);
+    return () => unsubscribe();
+  }, [category, currentKey]);
+
+  const loading = state.loadedKey !== currentKey;
 
   if (loading) return <p>Cargando...</p>;
-  if (errors) return <p>{errors}</p>;
+  if (state.error) return <p>{state.error}</p>;
 
   return (
     <section>
-      <h1>Productos</h1>
-      <ItemList products={products} />
+      <h1>{category ? `Productos: ${category}` : "Productos"}</h1>
+      <ItemList products={state.products} />
     </section>
   );
 };

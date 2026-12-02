@@ -63,7 +63,7 @@ export const CartProvider = ({ children }) => {
 
   //Total a pagar
   const getCartTotal = () => {
-    return cart.reduce((acc, element) => acc + element.price, 0);
+    return cart.reduce((acc, element) => acc + Number(element.price || 0), 0);
   };
 
   //Checkout

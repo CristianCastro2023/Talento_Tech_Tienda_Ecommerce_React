@@ -1,45 +1,47 @@
 import { useEffect, useState } from "react";
 import { useParams } from "react-router-dom";
 import { ItemDetail } from "../ItemDetail/ItemDetail";
+import { subscribeToProductById } from "../../services/productsService";
 
 export const ItemDetailContainer = () => {
   const { id } = useParams();
-  const [itemDetail, setItemDetail] = useState(null);
-  const [error, setError] = useState(null);
-  const [loading, setLoading] = useState(true);
+  const [state, setState] = useState({
+    itemDetail: null,
+    error: null,
+    loadedId: null,
+  });
 
   useEffect(() => {
-    //Si volvieramos a renderizar el componente porque usamos "productos relacionados"
-    //Se tendria que volver a renderizar ItemDetailContainer con el nuevo detalle.
-    //Entonces: el array de dependencias del useEffect debe llevar el "id" y deberiamos
-    //Resetear los estados de loading y error
-    setItemDetail(null);
-    setLoading(true);
-    setError(null);
+    if (!id) return;
 
-    fetch("/data/products.json")
-      .then((res) => res.json())
-      .then((data) => {
-        const item = data.find((product) => String(product.id) === id);
-        if (item) {
-          setItemDetail(item);
-          return;
-        }
-        throw new Error("Elemento no encontrado");
-      })
-      .catch((error) => setError(error.message))
-      .finally(() => setLoading(false));
+    const unsubscribe = subscribeToProductById(
+      id,
+      (product) => {
+        setState({ itemDetail: product, error: null, loadedId: id });
+      },
+      (err) => {
+        setState({
+          itemDetail: null,
+          error: err?.message || "Error al cargar el producto",
+          loadedId: id,
+        });
+      },
+    );
+
+    return () => unsubscribe();
   }, [id]);
 
+  const loading = Boolean(id) && state.loadedId !== id;
+
   if (loading) return <p>Cargando...</p>;
-  if (error) return <p>{error}</p>;
-  if (!itemDetail) return <p>Producto no encontrado</p>;
+  if (state.error) return <p>{state.error}</p>;
+  if (!state.itemDetail) return <p>Producto no encontrado</p>;
 
   return (
     <section>
       <h1>Detalles del producto</h1>
       <div className="products-container">
-        <ItemDetail item={itemDetail} />
+        <ItemDetail item={state.itemDetail} />
       </div>
     </section>
   );

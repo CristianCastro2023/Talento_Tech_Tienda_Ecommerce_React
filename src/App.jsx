@@ -5,6 +5,7 @@ import { Header } from "./components/Header/Header";
 import { ItemListContainer } from "./components/ItemListContainer/ItemListContainer";
 import { ItemDetailContainer } from "./components/ItemDetailContainer/ItemDetailContainer";
 import { CartView } from "./components/Cart/CartView";
+import { ProductFormContainer } from "./components/ProductFormContainer/ProductFormContainer";
 
 function App() {
   return (
@@ -17,6 +18,7 @@ function App() {
           <Route path="/product/:id" element={<ItemDetailContainer />} />
           {/* opcional: filtro por categorias */}
           <Route path="/category/:category" element={<ItemListContainer />} />
+          <Route path="/admin" element={<ProductFormContainer />} />
         </Routes>
       </main>
       <Footer />
